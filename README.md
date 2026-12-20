@@ -119,7 +119,7 @@ cp .env.example .env
 nano .env
 ```
 
-3. Replace `your_key_here` so that the file contains one line, with no quotes and no spaces around `=`:
+3. On the first line, replace `your_key_here` with your key, with no quotes and no spaces around `=`. The lines beginning with `#` are optional comments and may stay:
 
 ```
 GEMINI_API_KEY=AIza...
@@ -129,16 +129,18 @@ GEMINI_API_KEY=AIza...
 
 The `.env` file holds a secret. Never share it.
 
-After this step, the project folder contains the following. The `.env` file and the `.venv` folder are created by you and are hidden or untracked in some views.
+After this step, the project folder contains the following. Names beginning with a dot are hidden by default; list them with `ls -a` (macOS and Linux) or `dir -Force` (PowerShell).
 
 ```
 photo_culler_v2/
+├── .github/             automated testing settings
 ├── src/                 program code (main.py, judge.py, ...)
 ├── tests/               automated tests
 ├── sample_photos/       example photographs
 ├── .venv/               virtual environment (Step 3)
 ├── .env                 your API key (Step 4)
 ├── .env.example         template for .env
+├── .gitignore
 ├── requirements.txt
 ├── LICENSE
 └── README.md
@@ -150,7 +152,7 @@ photo_culler_v2/
 python -m src.main --input sample_photos
 ```
 
-*Expected output:* one line per photograph, ending with a summary of the form `Done. kept=12 low_rated=5 duplicates=3 errors=0 cached=20` (the numbers depend on the photographs). A new `output` folder is created, containing `kept/`, `rejected/`, and `report.csv`.
+*Expected output:* a line `Found N photos in sample_photos`, then one line per photograph, ending with a summary of the form `Done. kept=12 low_rated=5 duplicates=3 errors=0 cached=20` (the numbers depend on the photographs) and a line stating where the sorted photographs and report were written. A new `output` folder is created, containing `kept/`, `rejected/`, and `report.csv`.
 
 ## Usage
 
@@ -160,7 +162,7 @@ python -m src.main --input sample_photos
 python -m src.main --input "C:\Users\you\Pictures\Trip" --output "C:\Users\you\Desktop\culled"
 ```
 
-Replace `you` with your Windows user name, or substitute any folder path. On macOS and Linux, paths take the form `/Users/you/Pictures/Trip`. Place the path in quotation marks if it contains spaces. Adding `--dry-run` prints every decision without creating folders or a report, which is useful as a preview.
+Replace `you` with your Windows user name, or substitute any folder path. On macOS and Linux, paths take the form `/Users/you/Pictures/Trip`. Place the path in quotation marks if it contains spaces. Adding `--dry-run` prints every decision without creating the sorted folders or the report, which is useful as a preview. New judgments are still saved to `results.json`.
 
 ### Later sessions
 
@@ -181,7 +183,7 @@ Two cautions apply to every run. First, `kept/` and `rejected/` are rebuilt each
 |---|---|
 | `--input PATH` | Folder containing the photographs (default `sample_photos`). Subfolders are not scanned. |
 | `--output PATH` | Folder for sorted copies and the report (default `output`) |
-| `--dry-run` | Print decisions; create no folders or report. New photographs still use API calls. |
+| `--dry-run` | Print decisions; create no sorted folders or report. New photographs still use API calls, and their judgments are still saved to `results.json`. |
 | `--threshold N` | Largest hash difference at which two photographs count as duplicates (default 6). A lower value groups fewer photographs (only near-identical shots); a higher value groups more. |
 | `--rejudge` | Ignore saved judgments and query the AI again |
 | `--results PATH` | Judgment cache file (default `results.json`) |
