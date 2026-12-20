@@ -4,63 +4,88 @@
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.12%20%7C%203.14-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-Sort a messy folder of photos into the ones worth keeping, the ones that are not, and the extra copies, using AI and image hashing.
-
-## What you need
-
-- Windows, macOS or Linux, and an internet connection
-- **Python 3.10 or newer.** Check with `python --version` (`python3 --version` on macOS / Linux). Install from [python.org/downloads](https://www.python.org/downloads/) if needed. On Windows, tick **Add python.exe to PATH**.
-- **A free Gemini API key** from [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (Google account required). Availability, limits and pricing vary by country, so check Google's current terms.
-- **A folder of photos** (`.jpg`, `.jpeg`, `.png`, `.webp`, `.heic`)
-- **Git** (optional; there is a ZIP download option)
-
-Setup takes about 10 minutes. Commands go into a terminal: PowerShell on Windows, Terminal on macOS / Linux.
+Photo Culler is a command-line tool that sorts a folder of photographs into three groups: photographs worth keeping, photographs of low quality, and redundant near-duplicates. It combines an AI model (Google Gemini) with perceptual image hashing.
 
 ## Contents
 
-- [What you need](#what-you-need)
-- [Description](#description)
-- [Setup](#setup)
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
 - [Usage](#usage)
-- [Understanding the output](#understanding-the-output)
-- [Safety and privacy](#safety-and-privacy)
+- [Output](#output)
+- [Evaluation](#evaluation)
+- [Privacy and Safety](#privacy-and-safety)
 - [Troubleshooting](#troubleshooting)
-- [Project files](#project-files)
-- [Future updates](#future-updates)
+- [Project Structure](#project-structure)
+- [Planned Work](#planned-work)
 - [Results](#results)
 - [License](#license)
 
-## Description
+## Overview
 
-After a shoot, trip or event you often end up with hundreds of photos: some blurry, some badly exposed, and lots of near-identical burst shots. Photo Culler does the first pass of sorting for you.
+After a trip or an event, a photographer often has hundreds of images, including blurred frames, poorly exposed frames, and many near-identical burst shots. Photo Culler performs the first pass of sorting automatically in three stages.
 
-**How it works**
+1. **AI judging.** Gemini examines each photograph and rates sharpness, exposure, composition, and subject clarity. It returns a keep or reject decision, a score from 1 to 10, and a one-sentence reason.
+2. **Duplicate detection.** Among the photographs marked "keep", a *perceptual hash* (a short numerical fingerprint of an image's appearance) identifies near-identical shots. Only the highest-scoring photograph in each group is kept.
+3. **Sorted copies and a report.** Photographs are copied into `kept` and `rejected` folders, and `report.csv` records the reason for every decision.
 
-1. **AI judging.** A Gemini model looks at each photo and rates sharpness/focus, exposure, composition and subject clarity. It returns a keep/reject decision, a 1-10 score and a one-sentence reason.
-2. **Duplicate detection.** Among the photos the AI wanted to keep, a local perceptual hash finds near-identical shots. Only the highest-scoring photo in each group is kept.
-3. **Sorted copies and a report.** Your photos are copied into a `kept` folder and a `rejected` folder (which is split into `low_rated` and `duplicates`), and `report.csv` explains every decision.
+**The original photographs are never modified.** The tool reads the input folder and writes copies to a separate output folder.
 
-**Your original photos are never modified.** The tool only reads your input folder and writes copies to a separate output folder.
+Judgments are saved in `results.json`. Rerunning on the same photographs is therefore free and instant, and an interrupted run resumes where it stopped. A photograph that fails is reported as an `ERROR` line and skipped; it does not stop the run.
 
-**Good to know:** judgments are cached in `results.json`, so rerunning on the same photos is free and instant, and an interrupted run continues where it stopped. One bad photo never stops a run; it is printed as an `ERROR` line and skipped.
+## Requirements
 
+| Requirement | Details |
+|---|---|
+| Operating system | Windows, macOS, or Linux, with an internet connection |
+| Python | Version 3.10 or newer |
+| Gemini API key | Free, from [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (a Google account is required). Limits and pricing vary by country; consult Google's current terms. |
+| Photographs | A folder of `.jpg`, `.jpeg`, `.png`, `.webp`, or `.heic` files |
+| Git | Optional; a ZIP download is also available |
 
-## Setup
+Setup takes approximately 10 minutes.
 
-Takes about 5 minutes. Open a terminal first: **PowerShell** on Windows, **Terminal** on macOS / Linux.
+## Installation
 
-### 1. Download the project
+All commands are typed into a **terminal**, a text window in which commands are entered.
+
+- **Windows:** click Start, type `PowerShell`, and press Enter.
+- **macOS:** press Command + Space, type `Terminal`, and press Enter.
+- **Linux:** open the Terminal application.
+
+On macOS and Linux, use `python3` wherever this document shows `python`.
+
+### Step 1. Check that Python is installed
+
+```
+python --version
+```
+
+*Expected output:* `Python 3.10.x` or higher (for example, `Python 3.12.4`).
+
+If the terminal reports that `python` is not recognized, install Python from [python.org/downloads](https://www.python.org/downloads/). On Windows, select **Add python.exe to PATH** in the installer. Then close the terminal, open a new one, and repeat this step.
+
+### Step 2. Download the project
+
+**Option A: Git.** Run:
 
 ```
 git clone https://github.com/jayanma29-bit/photo_culler_v2.git
 cd photo_culler_v2
 ```
 
-No Git? [Install it](https://git-scm.com/downloads), or on the GitHub page click **Code → Download ZIP**, unzip, and open a terminal inside the unzipped folder.
+*Expected output:* a line beginning `Cloning into 'photo_culler_v2'`. The project is created inside whichever folder the terminal is currently in (usually your user folder).
 
-### 2. Install
+**Option B: ZIP.** On the repository page, click **Code**, then **Download ZIP**. Unzip the file. In the terminal, move into the unzipped folder with `cd` followed by its path. The folder name may end in `-main`.
+
+To confirm that you are in the correct folder, list its contents with `dir` (Windows) or `ls` (macOS and Linux). The list should include `src` and `requirements.txt`.
+
+### Step 3. Create a virtual environment and install dependencies
+
+A *virtual environment* is an isolated copy of Python for this project, so its packages do not interfere with other software on the computer.
 
 **Windows:**
+
 ```
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -68,15 +93,19 @@ pip install -r requirements.txt
 ```
 
 **macOS / Linux:**
+
 ```
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Your prompt should now start with `(.venv)`.
+*Expected output:* after activation, the terminal prompt begins with `(.venv)`. The installation ends with a line beginning `Successfully installed`.
 
-### 3. Add your API key
+### Step 4. Add the API key
+
+1. Open [aistudio.google.com/apikey](https://aistudio.google.com/apikey), sign in, create a key, and copy it.
+2. In the project folder, create a settings file named `.env` from the provided template.
 
 **Windows:**
 ```
@@ -90,198 +119,154 @@ cp .env.example .env
 nano .env
 ```
 
-Replace `your_key_here` with your key (`GEMINI_API_KEY=AIza...`), then save. No quotes, no spaces around `=`. Never share this file.
+3. Replace `your_key_here` so that the file contains one line, with no quotes and no spaces around `=`:
 
-The folder should look like this: 
+```
+GEMINI_API_KEY=AIza...
+```
+
+4. Save and close the file (in `nano`, press Control + O, Enter, then Control + X).
+
+The `.env` file holds a secret. Never share it.
+
+After this step, the project folder contains the following. The `.env` file and the `.venv` folder are created by you and are hidden or untracked in some views.
 
 ```
 photo_culler_v2/
-├── .github/
-├── src/                 (the program: main.py, judge.py, ...)
-├── tests/
-├── sample_photos/       (example photos you can try first)
-├── .env.example         (template for your settings)
-├── .gitignore
+├── src/                 program code (main.py, judge.py, ...)
+├── tests/               automated tests
+├── sample_photos/       example photographs
+├── .venv/               virtual environment (Step 3)
+├── .env                 your API key (Step 4)
+├── .env.example         template for .env
+├── requirements.txt
 ├── LICENSE
-├── README.md
-└── requirements.txt
+└── README.md
 ```
 
-### 4. Run it
-
-Try the sample photos first:
+### Step 5. Test with the sample photographs
 
 ```
 python -m src.main --input sample_photos
 ```
 
-(Use `python3` on macOS / Linux.) Then open the `output` folder. You should see `kept/`, `rejected/` and `report.csv`.
-
-**Now your own photos:**
-
-```
-python -m src.main --input "C:\Users\you\Pictures\Trip" --output "C:\Users\you\Desktop\culled"
-```
-
-On macOS / Linux the paths look like `/Users/you/Pictures/Trip`. Tip: add `--dry-run` to preview decisions without writing any files.
-
-
-### Everyday use (after setup)
-
-Each time you want to sort a new batch of photos:
-
-1. Open a terminal and go to the project folder. **Change the path to yours.**
-2. Activate the environment. Your prompt should start with `(.venv)`.
-3. Run the program on your photos. **Always include `--input`.** Without it, the program runs on the sample photos again.
-4. Open your results folder.
-
-Windows:
-
-```
-cd "C:\Users\you\Desktop\photo_culler_v2"
-.\.venv\Scripts\Activate.ps1
-python -m src.main --input "C:\Users\you\Pictures\Trip" --output "C:\Users\you\Desktop\culled"
-```
-
-macOS / Linux:
-
-```
-cd ~/Desktop/photo_culler_v2
-source .venv/bin/activate
-python3 -m src.main --input "/Users/you/Pictures/Trip" --output "/Users/you/Desktop/culled"
-```
-
-- Every run rebuilds `kept/` and `rejected/` in the output folder. Copy your results out first, or use a new `--output` folder for each batch.
-- Add `--dry-run` to preview decisions without writing any files.
-- For a new photos folder, add `--results results_name.json` so old and new verdicts don't mix.
-
-
-**Something went wrong?** See [Troubleshooting](#troubleshooting). Still stuck? Open a GitHub issue and I'll get back to you as soon as I can.
-
-
-
-
-
-
-
-
-
-
-
-
+*Expected output:* one line per photograph, ending with a summary of the form `Done. kept=12 low_rated=5 duplicates=3 errors=0 cached=20` (the numbers depend on the photographs). A new `output` folder is created, containing `kept/`, `rejected/`, and `report.csv`.
 
 ## Usage
 
-Run from the project folder with the venv active. Start with a dry run, which prints every decision and writes nothing:
+### First run on your own photographs
 
 ```
-python -m src.main --input "path/to/photos" --dry-run
-python -m src.main --input "path/to/photos"
+python -m src.main --input "C:\Users\you\Pictures\Trip" --output "C:\Users\you\Desktop\culled"
 ```
 
-(Use `python3` instead of `python` on macOS / Linux.)
+Replace `you` with your Windows user name, or substitute any folder path. On macOS and Linux, paths take the form `/Users/you/Pictures/Trip`. Place the path in quotation marks if it contains spaces. Adding `--dry-run` prints every decision without creating folders or a report, which is useful as a preview.
+
+### Later sessions
+
+Each time you sort a new batch, repeat these four steps.
+
+1. Open a terminal and move into the project folder, for example `cd "C:\Users\you\Desktop\photo_culler_v2"`.
+2. Activate the environment (the prompt should begin with `(.venv)`).
+   - Windows: `.\.venv\Scripts\Activate.ps1`
+   - macOS / Linux: `source .venv/bin/activate`
+3. Run the program. **Always include `--input`.** Without it, the program processes the sample photographs again.
+4. Open the output folder.
+
+Two cautions apply to every run. First, `kept/` and `rejected/` are rebuilt each time, so copy your results elsewhere or use a new `--output` folder for each batch. Second, for a different photograph folder, add `--results results_name.json` so that old and new judgments are not mixed.
+
+### Options
 
 | Option | Meaning |
 |---|---|
-| `--input PATH` | Folder with your photos (default `sample_photos`) |
-| `--output PATH` | Where sorted copies and the report go (default `output`) |
-| `--dry-run` | Print decisions, write no folders or report (new photos still use API calls) |
-| `--threshold N` | Duplicate sensitivity: lower is stricter, higher groups more (default 6) |
-| `--rejudge` | Ignore saved judgments and ask the AI again |
+| `--input PATH` | Folder containing the photographs (default `sample_photos`). Subfolders are not scanned. |
+| `--output PATH` | Folder for sorted copies and the report (default `output`) |
+| `--dry-run` | Print decisions; create no folders or report. New photographs still use API calls. |
+| `--threshold N` | Largest hash difference at which two photographs count as duplicates (default 6). A lower value groups fewer photographs (only near-identical shots); a higher value groups more. |
+| `--rejudge` | Ignore saved judgments and query the AI again |
 | `--results PATH` | Judgment cache file (default `results.json`) |
 
-Supported types: `.jpg`, `.jpeg`, `.png`, `.webp`, and iPhone `.heic`. Only the top level of the input folder is scanned.
-
-## Understanding the output
+## Output
 
 ```
 output/
-  kept/                 the best photos
-  rejected/low_rated/   blurry, dark, badly composed
-  rejected/duplicates/  fine, but a better copy is in kept/
+  kept/                 the best photographs
+  rejected/low_rated/   blurred, dark, or poorly composed
+  rejected/duplicates/  acceptable, but a better copy is in kept/
   report.csv            filename, status, score, reason, duplicate_of
 ```
 
-The run ends with a summary line such as `Done. kept=12 low_rated=5 duplicates=3 errors=0 cached=20`. If `errors` is above 0, some photos failed; rerun the same command and only those are retried.
+If the final summary shows `errors` above 0, some photographs failed. Rerun the same command; only those photographs are retried.
 
-To measure how well the AI agrees with you, run `python -m src.evaluate --template`, fill in the `keep` column of `labels.csv` (1 or 0), then run `python -m src.evaluate`.
+## Evaluation
 
-## Safety and privacy
+The tool can measure how closely its decisions agree with yours.
 
-- Inputs are only read, never changed. The `kept/` and `rejected/` folders inside the output folder are rebuilt every run, so use a dedicated output folder. The tool refuses to delete folders it did not create.
-- Photos are resized to 1024 px and **sent to Google's Gemini API** for judging. Only use photos you are comfortable sharing with a third party.
-- Your API key lives only in `.env`. Never paste it in code, chats or screenshots. If it leaks, delete it in Google AI Studio and make a new one.
-- `.gitignore` keeps private and generated data out of git: `.env`, `results.json`, `labels.csv`, `output/`, `test_photos/` and `source_photos/`. `results.json` and `labels.csv` contain your filenames, so do not publish them if those are private.
-- Photos you want to share belong in `sample_photos/`, which is not ignored.
+1. Run `python -m src.evaluate --template`. This creates `labels.csv`.
+2. Open `labels.csv` and enter `1` (you would keep the photograph) or `0` (you would not) in the `keep` column for each row.
+3. Run `python -m src.evaluate`.
+
+The report gives three measures. *Accuracy* is the share of photographs on which the tool and you agree. *Keep precision* is the share of the tool's kept photographs that you also would keep. *Keep recall* is the share of the photographs you would keep that the tool also kept.
+
+## Privacy and Safety
+
+- Input folders are only read, never changed. The tool refuses to delete folders it did not create.
+- Photographs are resized to 1024 px and **sent to Google's Gemini API** for judging. Use only photographs you are comfortable sharing with a third party.
+- The API key is stored only in `.env`. Never paste it into code, chats, or screenshots. If it is exposed, delete it in Google AI Studio and create a new one.
+- `.gitignore` excludes `.env`, `results.json`, `labels.csv`, `output/`, `test_photos/`, and `source_photos/`. The files `results.json` and `labels.csv` contain your filenames, so do not publish them if those are private. Photographs you wish to share belong in `sample_photos/`.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| `ModuleNotFoundError` | The venv is not active. Activate it and run `pip install -r requirements.txt`. |
-| `No module named src` | You are not in the project folder. `cd` into the folder that contains `src/`. |
-| `GEMINI_API_KEY is not set` | Create `.env` (Step 4) and run from the project folder. On Windows, check the file is not really named `.env.txt`: run `Get-ChildItem -Force .env*`. |
-| `GEMINI_API_KEY was rejected` | Check `.env` for typos, quotes or extra spaces, and that the key is active in Google AI Studio. |
+| `ModuleNotFoundError` | The environment is not active. Activate it (Step 3) and run `pip install -r requirements.txt`. |
+| `No module named src` | The terminal is not in the project folder. Use `cd` to enter the folder containing `src/`. |
+| PowerShell reports that running scripts is disabled | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, answer `Y`, and activate again. |
+| `GEMINI_API_KEY is not set` | Create `.env` (Step 4) and run from the project folder. On Windows, confirm the file is not named `.env.txt` with `Get-ChildItem -Force .env*`. |
+| `GEMINI_API_KEY was rejected` | Check `.env` for typos, quotation marks, or extra spaces, and confirm the key is active in Google AI Studio. |
 | `Model '...' was not found` | Run `python -m src.list_models`, then set `GEMINI_MODEL=<model>` in `.env`. |
-| `Input folder not found` | The `--input` path does not exist. Folders like `test_photos/` are not in the repo; use `sample_photos` or your own path, in quotes if it has spaces. |
+| `Input folder not found` | The `--input` path does not exist. Use `sample_photos` or your own path, in quotation marks if it has spaces. |
 | `Found 0 photos` | Check the path and file types. Subfolders are not scanned. |
-| `ERROR` lines with 429 or quota | You hit a rate limit. Wait and rerun; finished photos are cached. |
-| `ERROR ... cannot identify image file` | The file is corrupt or not a real image. It is skipped. |
+| `ERROR` lines mentioning 429 or quota | A rate limit was reached. Wait and rerun; finished photographs are cached. |
+| `ERROR ... cannot identify image file` | The file is corrupt or not an image. It is skipped. |
 | `Refusing to overwrite ...` | Choose a different `--output` folder. |
 | `PermissionError` on `report.csv` | Close the file in Excel and rerun. |
-| Wrong duplicate grouping | Lower `--threshold` to group less, raise it to group more. |
-| `Failed building wheel for pillow-heif` | No HEIC package for your Python yet. Remove that line from `requirements.txt`; everything else still works. |
+| `Failed building wheel for pillow-heif` | No HEIC package exists for your Python version. Remove that line from `requirements.txt`; all other features still work. |
 
-Still stuck? Open a GitHub issue with your OS, `python --version`, the command you ran, and the last 10 lines of output. Never include your API key.
+If the problem persists, open a GitHub issue stating your operating system, the output of `python --version`, the command you ran, and the last 10 lines of output. Never include your API key.
 
-## Project files
+## Project Structure
 
-| File | What it does |
+| File | Purpose |
 |---|---|
-| `src/main.py` | The CLI: loops over photos, groups duplicates, sorts copies, writes the report |
-| `src/judge.py` | Gemini API call, prompt, retries, friendly API errors |
-| `src/evaluate.py` | Compares the AI's decisions to your own labels |
-| `src/list_models.py` | Lists the Gemini models your key can use |
-| `sample_photos/` | Example photos to try the tool right after cloning |
-| `tests/` | Automated tests (fake judge, no API key needed) |
-| `.github/workflows/portability.yml` | CI on Windows, macOS and Linux with Python 3.10, 3.12, 3.14 |
-| `requirements.txt` | The 8 direct dependencies |
-| `.env.example` | Template for your private `.env` |
-| `.gitignore` | Keeps secrets and private or generated data out of git |
-| `LICENSE` | MIT license |
+| `src/main.py` | Command-line program: judges photographs, groups duplicates, writes sorted copies and the report |
+| `src/judge.py` | Gemini API call, prompt, retries, and error messages |
+| `src/evaluate.py` | Compares the AI's decisions with your own labels |
+| `src/list_models.py` | Lists the Gemini models available to your key |
+| `sample_photos/` | Example photographs |
+| `tests/` | Automated tests (a fake judge; no API key needed). Run with `pip install pytest`, then `python -m pytest -q`. |
+| `.github/workflows/portability.yml` | Continuous testing on Windows, macOS, and Linux |
 
-Run the tests with `pip install pytest`, then `python -m pytest -q`.
+## Planned Work
 
-## Future updates
+None of the following is implemented.
 
-Planned ideas, nothing here is built yet.
-
-**Error codes and handling**
-- [ ] Distinct exit codes (bad config, bad folder, some photos failed, quota hit). Today a run with failed photos still exits with code 0.
-- [ ] A failed-photos summary at the end of a run, plus an optional `--log` file
-- [ ] Smarter retries that skip errors that can never succeed, and a `--check` command that verifies setup before a long run
-
-**User interface**
-- [ ] A local web UI: pick a folder, watch progress, see a thumbnail gallery with scores and reasons
-- [ ] Manual override (move a photo between kept, low-rated and duplicates) and a side-by-side duplicate viewer
-- [ ] A packaged desktop app so no terminal is needed
-
-**Speed and cost**
-- [ ] Progress bar, parallel judging, and a cost estimate before any API calls
-- [ ] A cache keyed by file contents instead of filename
-
-**Smarter culling**
-- [ ] Compare shots in a duplicate group directly, and detect closed eyes
-- [ ] Custom criteria such as "I care most about sharp eyes"
-- [ ] An offline option using a local vision model
-
-**More formats and packaging**
-- [ ] RAW files, recursive subfolder scanning, and an HTML report with thumbnails
-- [ ] `pip install photo-culler` and a Docker image
+- Distinct exit codes and a summary of failed photographs
+- A local web interface with a thumbnail gallery and manual overrides
+- Parallel judging, a progress bar, and a cost estimate before any API calls
+- Detection of closed eyes and user-defined criteria
+- Recursive scanning of subfolders and an HTML report
 
 ## Results
 
-(Add your measured accuracy, keep recall and keep precision from `python -m src.evaluate`, and how many photos you tested.)
+*(Complete this section before publishing.)*
+
+| Measure | Value |
+|---|---|
+| Photographs tested | |
+| Accuracy | |
+| Keep precision | |
+| Keep recall | |
 
 ## License
 
